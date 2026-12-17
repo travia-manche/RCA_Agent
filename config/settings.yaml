@@ -1,0 +1,78 @@
+# ---------------------------------------------------------------------------
+# AIFT runtime settings
+# ---------------------------------------------------------------------------
+# Secrets do NOT belong here. Anything sensitive (API keys, DB password, S3
+# credentials) is read from the environment - see .env.example.
+#
+# Every value below can be overridden by an environment variable prefixed with
+# AIFT_, using "__" to descend into a section. For example:
+#   AIFT_LLM__RCA_EFFORT=max
+#   AIFT_THRESHOLDS__RCA_AUTO_APPROVE_CONFIDENCE=0.9
+# ---------------------------------------------------------------------------
+
+llm:
+  # Default to the most capable model everywhere; trade down per-node only
+  # after your golden-set numbers tell you it's safe.
+  extraction_model: claude-opus-5
+  history_model: claude-opus-5
+  rca_model: claude-opus-5
+  ticketing_model: claude-opus-5
+
+  # Reasoning depth per node. Extraction is high-volume and shallow; RCA is
+  # low-volume and is the node whose output an engineer will actually act on.
+  extraction_effort: low
+  history_effort: medium
+  rca_effort: high
+  ticketing_effort: low
+
+  max_tokens: 16000
+  request_timeout_seconds: 180
+  max_retries: 3
+
+ingestion:
+  # Hard caps. A runaway log file should produce a loud, small failure rather
+  # than a quiet, enormous bill.
+  max_files_per_run: 200
+  max_bytes_per_file: 268435456      # 256 MiB, streamed - never fully buffered
+  max_total_bytes_per_run: 1073741824 # 1 GiB
+  context_lines_before: 5
+  context_lines_after: 15
+  max_excerpt_chars: 4000
+  max_clusters_per_run: 40           # after dedupe; the LLM sees at most this many
+
+rag:
+  incident_index_path: .aift/index/incidents
+  knowledge_index_path: .aift/index/knowledge
+  knowledge_source_dir: knowledge_base
+  chunk_target_tokens: 600
+  chunk_overlap_tokens: 80
+  top_k_incidents: 8
+  top_k_knowledge: 6
+  # Hybrid weighting. Dense retrieval is poor at exact identifiers like
+  # "ORA-01555" (they tokenize into noise); BM25 catches those. You need both.
+  dense_weight: 0.6
+  sparse_weight: 0.4
+  min_similarity: 0.35
+
+thresholds:
+  # Below this, Agent 2's semantic candidates are not even shown to the model.
+  incident_match_similarity_floor: 0.55
+  # Agent 3 must clear this to report a resolved root cause; below it the
+  # outcome is forced down to insufficient_evidence regardless of what the
+  # model claimed.
+  rca_min_confidence: 0.6
+  # Above this, and with HITL disabled, a ticket may be created automatically.
+  rca_auto_approve_confidence: 0.85
+
+safety:
+  # Start with every write gated behind a human. Measure the edit rate for a
+  # few weeks, then relax to auto-approve for the high-confidence band.
+  require_human_approval: true
+  dry_run: false
+  max_tickets_per_run: 10
+  max_tickets_per_hour: 50
+
+observability:
+  log_level: INFO
+  log_format: json       # "json" for production, "text" for local work
+  trace_enabled: true

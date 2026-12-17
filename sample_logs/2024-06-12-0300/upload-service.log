@@ -1,0 +1,5 @@
+2024-06-12T03:02:00.000Z INFO  upload  uploading export shards to analytics bucket
+2024-06-12T03:02:14.330Z ERROR s3      SlowDown: Please reduce your request rate. status=503 prefix=2024-06-12/
+2024-06-12T03:02:15.001Z ERROR s3      SlowDown: Please reduce your request rate. status=503 prefix=2024-06-12/
+2024-06-12T03:02:16.440Z WARN  upload  retrying with exponential backoff attempt=3
+2024-06-12T03:02:31.900Z INFO  upload  shard 14/48 uploaded

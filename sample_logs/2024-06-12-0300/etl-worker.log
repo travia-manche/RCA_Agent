@@ -1,0 +1,26 @@
+2024-06-12T03:00:01.100Z INFO  etl    starting nightly export job run=2024-06-12-0300
+2024-06-12T03:00:01.880Z INFO  etl    loading config from /etc/etl/config.yaml
+2024-06-12T03:00:02.400Z INFO  etl    connecting to orders database host=db-prod-01
+2024-06-12T03:00:03.010Z INFO  etl    connection established pool_size=20
+2024-06-12T03:00:03.550Z INFO  etl    partition 2024-06-11 selected, 1284000 rows
+2024-06-12T03:01:10.220Z INFO  etl    worker-0 processed batch 1000 in 48ms
+2024-06-12T03:01:58.910Z INFO  etl    worker-1 processed batch 1001 in 52ms
+2024-06-12T03:02:44.330Z INFO  etl    worker-2 processed batch 1002 in 61ms
+2024-06-12T03:03:51.770Z WARN  pool   pool utilisation 18/20, waiting threads=4
+2024-06-12T03:04:11.882Z ERROR pool   Connection pool exhausted: 20/20 active, waited 30000ms
+    at com.acme.db.PoolManager.acquire(PoolManager.java:142)
+    at com.acme.svc.OrderProcessor.handle(OrderProcessor.java:88)
+    at com.acme.etl.BatchRunner.run(BatchRunner.java:203)
+    ... 14 more
+2024-06-12T03:04:41.903Z ERROR pool   Connection pool exhausted: 20/20 active, waited 30011ms
+    at com.acme.db.PoolManager.acquire(PoolManager.java:142)
+    at com.acme.svc.OrderProcessor.handle(OrderProcessor.java:88)
+    ... 14 more
+2024-06-12T03:05:12.004Z ERROR pool   Connection pool exhausted: 20/20 active, waited 30008ms
+    at com.acme.db.PoolManager.acquire(PoolManager.java:142)
+    ... 14 more
+2024-06-12T03:05:42.117Z ERROR pool   Connection pool exhausted: 20/20 active, waited 30022ms
+    at com.acme.db.PoolManager.acquire(PoolManager.java:142)
+    ... 14 more
+2024-06-12T03:12:03.441Z INFO  etl    retry 12/27 after backoff
+2024-06-12T03:31:02.001Z FATAL etl    job failed after 27 retries, aborting run

@@ -1,0 +1,88 @@
+# ---------------------------------------------------------------------------
+# AIFT routing rules
+# ---------------------------------------------------------------------------
+# Agent 4 does NOT ask the model which team should own a ticket. The model has
+# already classified the error_type; mapping that to a team is a dictionary
+# lookup. Deterministic routing is free, never hallucinates, and is testable
+# with plain unit tests.
+#
+# The LLM's job in Agent 4 is writing the ticket prose, nothing else.
+# ---------------------------------------------------------------------------
+
+# error_type -> owning team
+teams:
+  INTERNAL_ERROR:
+    team: engineering
+    display_name: Engineering
+    queue: ENG
+  INPUT_ERROR:
+    team: business_ops
+    display_name: Business / User Operations
+    queue: BIZOPS
+  AUTOMATION_ERROR:
+    team: automation
+    display_name: Automation / QA
+    queue: AUTO
+  INFRA_ERROR:
+    team: sre
+    display_name: Infrastructure / SRE
+    queue: SRE
+  CONFIG_ERROR:
+    team: sre
+    display_name: Infrastructure / SRE
+    queue: SRE
+  UNKNOWN:
+    team: triage
+    display_name: Triage Queue
+    queue: TRIAGE
+
+# Component-level override, applied only when error_type is UNKNOWN. Lets a
+# confidently-identified component still reach the right team even when the
+# failure class is ambiguous.
+component_overrides:
+  DB: sre
+  NETWORK: sre
+  AWS: sre
+  AUTOMATION: automation
+  INPUT: business_ops
+
+# severity -> baseline ticket priority
+priority_baseline:
+  CRITICAL: P1
+  HIGH: P2
+  MEDIUM: P3
+  LOW: P4
+
+# Ordered priority ladder, used by the "bump" rules below.
+priority_ladder: [P4, P3, P2, P1]
+
+# ---------------------------------------------------------------------------
+# Deterministic priority adjustments
+# ---------------------------------------------------------------------------
+priority_rules:
+  # A bug that was previously marked fixed and has come back is a regression.
+  # Regressions are more urgent than first-time failures: something shipped
+  # that undid a known fix.
+  regression_bump: 1
+
+  # Many distinct components failing in one run usually means an infra event
+  # rather than N unrelated bugs.
+  widespread_component_threshold: 3
+  widespread_bump: 1
+
+  # A single error repeating thousands of times is louder than one that fired
+  # once, even at the same severity.
+  high_occurrence_threshold: 500
+  high_occurrence_bump: 1
+
+# ---------------------------------------------------------------------------
+# Suppression
+# ---------------------------------------------------------------------------
+# Ticket volume determines whether humans keep the system switched on. A
+# low-severity, low-confidence finding with no history is noise: record it,
+# surface it in the daily digest, but do not create a ticket.
+suppression:
+  enabled: true
+  max_severity: LOW           # only ever suppress at/below this severity
+  max_confidence: 0.5         # ...and only when the extraction was unsure
+  require_no_history: true    # ...and only when we've never seen it before

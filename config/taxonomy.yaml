@@ -1,0 +1,113 @@
+# ---------------------------------------------------------------------------
+# AIFT taxonomy
+# ---------------------------------------------------------------------------
+# This file is the single source of truth for the controlled vocabularies the
+# system uses. The LLM is *constrained* to these values via structured output
+# schemas, and anything it returns outside them is coerced to UNKNOWN.
+#
+# Why YAML and not Python constants: these change as your estate changes, and
+# changing them should not require a code review from someone who knows Python.
+# ---------------------------------------------------------------------------
+
+# Which part of the stack failed.
+components:
+  - DB
+  - NETWORK
+  - AWS
+  - INTERNAL
+  - INPUT
+  - AUTOMATION
+  - UNKNOWN
+
+# What *class* of failure it is. Drives team routing (see routing.yaml).
+error_types:
+  - INTERNAL_ERROR      # bug / unhandled exception in our own code
+  - INPUT_ERROR         # bad or malformed user/business data
+  - AUTOMATION_ERROR    # test harness, scheduler, CI/CD, orchestration failure
+  - INFRA_ERROR         # DB / network / cloud provider failure
+  - CONFIG_ERROR        # misconfiguration, missing env var, bad credential
+  - UNKNOWN
+
+severities:
+  - CRITICAL
+  - HIGH
+  - MEDIUM
+  - LOW
+
+# ---------------------------------------------------------------------------
+# Normalisation aliases
+# ---------------------------------------------------------------------------
+# Free-text the model (or a legacy incident record) might produce, mapped onto
+# the controlled vocabulary above. Matching is case-insensitive and ignores
+# separators, so "data base" / "Data-Base" / "DATABASE" all hit "database".
+#
+# Add to this list rather than widening the vocabulary: a new component value
+# silently breaks SQL filters in Agent 2 and the routing table in Agent 4.
+component_aliases:
+  database: DB
+  mysql: DB
+  postgres: DB
+  postgresql: DB
+  rds: DB
+  sql: DB
+  datastore: DB
+
+  net: NETWORK
+  networking: NETWORK
+  dns: NETWORK
+  connectivity: NETWORK
+  socket: NETWORK
+  http: NETWORK
+
+  s3: AWS
+  ec2: AWS
+  lambda: AWS
+  cloud: AWS
+  cloudwatch: AWS
+  iam: AWS
+  sqs: AWS
+
+  application: INTERNAL
+  app: INTERNAL
+  code: INTERNAL
+  service: INTERNAL
+  backend: INTERNAL
+
+  user: INPUT
+  userinput: INPUT
+  business: INPUT
+  data: INPUT
+  payload: INPUT
+
+  test: AUTOMATION
+  tests: AUTOMATION
+  ci: AUTOMATION
+  cicd: AUTOMATION
+  pipeline: AUTOMATION
+  scheduler: AUTOMATION
+  harness: AUTOMATION
+
+error_type_aliases:
+  bug: INTERNAL_ERROR
+  exception: INTERNAL_ERROR
+  crash: INTERNAL_ERROR
+  nullpointer: INTERNAL_ERROR
+
+  validation: INPUT_ERROR
+  baddata: INPUT_ERROR
+  userror: INPUT_ERROR
+  malformed: INPUT_ERROR
+
+  test_failure: AUTOMATION_ERROR
+  testfailure: AUTOMATION_ERROR
+  flaky: AUTOMATION_ERROR
+
+  infrastructure: INFRA_ERROR
+  timeout: INFRA_ERROR
+  connection: INFRA_ERROR
+  outage: INFRA_ERROR
+
+  configuration: CONFIG_ERROR
+  misconfiguration: CONFIG_ERROR
+  env: CONFIG_ERROR
+  credentials: CONFIG_ERROR
